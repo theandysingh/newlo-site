@@ -92,7 +92,7 @@ def footer():
 </div>
 <div class="ftr-bottom"><span>&copy; {TODAY.year} Newlo. All rights reserved. Powered by Thornwick.</span>
 <div class="social">{soc}</div>
-<span><a href="/privacy/">Privacy</a> &nbsp;|&nbsp; <a href="/terms/">Terms</a> &nbsp;|&nbsp; <a href="/sitemap.xml">Sitemap</a></span></div>
+<span><a href="/privacy/">Privacy</a> &nbsp;|&nbsp; <a href="/terms/">Terms</a> &nbsp;|&nbsp; <a href="/sitemap.xml">Sitemap</a> &nbsp;|&nbsp; <details class="credits"><summary>Site Credits</summary><span>Designed &amp; Developed by <a href="https://fictiv.com.au" rel="noopener">Fictiv</a></span></details></span></div>
 </div></footer>'''
 
 

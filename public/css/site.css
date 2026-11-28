@@ -306,3 +306,9 @@ h3{font-size:clamp(24px,1.7vw,32px)}
 .nav a.btn{padding:0 22px;color:var(--cream)}
 .nav a.btn::after{display:none}
 main>section:last-child{padding-bottom:0}
+.credits{display:inline-block;position:relative}
+.credits summary{list-style:none;cursor:pointer;display:inline}
+.credits summary::-webkit-details-marker{display:none}
+.credits summary:hover,.credits[open] summary{color:var(--cream)}
+.credits>span{position:absolute;right:0;bottom:calc(100% + 10px);white-space:nowrap;font-size:13px;background:#3d2321;color:var(--cream);padding:8px 12px;border-radius:8px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
+.credits a{text-decoration:underline}
