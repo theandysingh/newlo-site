@@ -29,6 +29,11 @@ NAV = [('Browse', '/browse/'), ('Newlo Match', '/match/'), ("What's New", '/what
        ('For Developers', '/developers/'), ('About', '/about/'), ('Contact', '/contact/')]
 SOCIAL = [('Instagram', 'https://www.instagram.com/newlo.au'), ('Facebook', 'https://www.facebook.com/newlo.au'),
           ('TikTok', 'https://www.tiktok.com/@newlo.au')]
+ICONS = {
+    'Instagram': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>',
+    'Facebook': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21h2.9z"/></svg>',
+    'TikTok': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3h-3v12.2a2.7 2.7 0 1 1-2.7-2.7c.3 0 .5 0 .8.1V9.5a5.8 5.8 0 1 0 4.9 5.7V9.2a7.4 7.4 0 0 0 4.4 1.4V7.6a4.4 4.4 0 0 1-4.4-4.6z"/></svg>',
+}
 
 e = html.escape
 
@@ -80,7 +85,7 @@ def footer():
             ("What's New", [('New This Week', '/whats-new/new-this-week/'), ('New Around Victoria', '/whats-new/new-around-victoria/'), ('New To Know', '/whats-new/new-to-know/')]),
             ('Company', [('About', '/about/'), ('For Developers', '/developers/'), ('Contact', '/contact/')])]
     c = ''.join(f'<div><h4>{t}</h4>' + ''.join(f'<a href="{h}">{e(n)}</a>' for n, h in ls) + '</div>' for t, ls in cols)
-    soc = ''.join(f'<a href="{h}" rel="noopener">{n}</a>' for n, h in SOCIAL)
+    soc = ''.join(f'<a href="{h}" rel="noopener" aria-label="Newlo on {n}" title="{n}">{ICONS[n]}</a>' for n, h in SOCIAL)
     return f'''<footer class="ftr"><div class="wrap">
 <div class="ftr-top">
 <div><a class="logo" href="/"><img src="/img/logo.svg" alt="Newlo" width="154" height="32"></a><p style="margin-top:18px;max-width:30ch">Victoria's new-build property portal. New builds, told straight.</p></div>
