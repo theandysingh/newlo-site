@@ -312,3 +312,5 @@ main>section:last-child{padding-bottom:0}
 .credits summary:hover,.credits[open] summary{color:var(--cream)}
 .credits>span{position:absolute;right:0;bottom:calc(100% + 10px);white-space:nowrap;font-size:13px;background:#3d2321;color:var(--cream);padding:8px 12px;border-radius:8px;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)}
 .credits a{text-decoration:underline}
+.f label.chip{display:inline-flex;align-items:center;height:36px;margin:0;font:400 14px/1 var(--body);letter-spacing:0;text-transform:none;color:var(--espresso)}
+.f label.chip:has(input:checked){color:var(--cream)}
