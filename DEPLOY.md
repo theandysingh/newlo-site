@@ -28,9 +28,9 @@ Repo > Settings > Secrets and variables > Actions > New repository secret:
 
 ### 4. Deploy
 Re-run the latest workflow from the Actions tab (or push any change). Then check:
-- https://newlo.com.au loads the new gateway
+- https://newlo.com.au loads the home page
 - https://newlo.com.au/browse/ filters listings
-- send a test enquiry from /contact.html and check it arrives at hello@newlo.com.au
+- send a test enquiry from /contact/ and check it arrives at hello@newlo.com.au
 - turn SiteGround's Dynamic Cache off (Speed > Caching), or flush it
 
 If anything is wrong, restore the step 1 backup from Site Tools.
