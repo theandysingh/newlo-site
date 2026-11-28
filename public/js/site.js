@@ -55,7 +55,6 @@
       var q = (form.q ? form.q.value : '').toLowerCase().trim();
       var region = form.region.value, dev = form.developer.value;
       var min = num(form.min.value), max = num(form.max.value);
-      var from = form.from.value, to = form.to.value;
       var types = $$('input[name=type]:checked', form).map(function (i) { return i.value; });
       var shown = 0;
       cards.forEach(function (c) {
@@ -65,8 +64,6 @@
         if (dev && d.developer !== dev) ok = false;
         if (min !== null && p < min) ok = false;
         if (max !== null && p > max) ok = false;
-        if (from && d.settles < from) ok = false;
-        if (to && d.settles > to + '-31') ok = false;
         if (types.length && types.indexOf(d.type) < 0) ok = false;
         c.hidden = !ok; if (ok) shown++;
       });

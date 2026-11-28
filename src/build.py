@@ -147,7 +147,6 @@ def browse_ui(heading, lede, listings, crumbs=''):
 <div class="f"><label for="f-q">Search</label><input id="f-q" name="q" placeholder="Suburb or keyword"></div>
 <div class="f"><label for="f-r">Region</label><select id="f-r" name="region"><option value="">All regions</option>{regions}</select></div>
 <div class="f"><span class="flabel">Price range</span><div class="two"><input name="min" inputmode="numeric" placeholder="Min" aria-label="Minimum price"><input name="max" inputmode="numeric" placeholder="Max" aria-label="Maximum price"></div></div>
-<div class="f"><span class="flabel">Settlement date</span><div class="two"><input type="month" name="from" aria-label="Settles from"><input type="month" name="to" aria-label="Settles to"></div></div>
 <div class="f"><label for="f-d">Builder / developer</label><select id="f-d" name="developer"><option value="">All builders / developers</option>{devs}</select></div>
 <div class="f" style="align-self:end"><button class="btn ghost" type="reset">Clear</button></div>
 <div class="f" style="grid-column:1/-1"><span class="flabel">Property type</span><div class="types">{types}</div></div>
