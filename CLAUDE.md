@@ -42,7 +42,7 @@ Design comes from the Figma file "Newlo - Website" (11 desktop frames).
 - Settlement dates are always called estimates.
 - Never publish invented listings, stats or testimonials as real. Sample listings carry `sample=True` and show a "Sample" tag.
 - Colours: coral #f36359 (fills, buttons), coral text #c8423a (small coral text, passes contrast), near-black #250f0e (headings, footer), espresso #60403d (body), cream #fff8f1 (page).
-- Fonts: the design uses GT Super Display (headings) and GT Standard (body), which are licensed. Until the font files are added to `public/fonts/` (and named in `@font-face` in site.css), Fraunces and Hanken Grotesk stand in.
+- Fonts (licensed, supplied by Andy 28 Nov 2026): GT Super Display Medium for headings, GT Standard L Light 300, Regular 400 and SemiBold 600 for body. WOFF2, subset to Latin, in `public/fonts/`. Originals are on Andy's Mac in Desktop/Website/Fonts; other weights are there if a design needs them.
 
 ## Deploying
 

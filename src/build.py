@@ -106,7 +106,7 @@ def doc(path, title, desc, body, active='', og_img='img/hero-home.webp', extra_h
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}/{og_img}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#fff8f1">
-<link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/gt-super-display-medium.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/gt-standard-light.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v={ver('css/site.css')}">{extra_head}
 </head><body>{header(active)}<main id="main">{body}</main>{footer()}
 <script src="/js/site.js?v={ver('js/site.js')}" defer></script></body></html>'''
