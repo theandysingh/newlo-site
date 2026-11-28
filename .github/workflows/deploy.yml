@@ -1,0 +1,96 @@
+# Builds the site and uploads it to SiteGround over SSH on every push to main.
+# Needs these repository secrets (GitHub > Settings > Secrets and variables > Actions):
+#   SG_HOST  - SSH hostname from SiteGround Site Tools > Devs > SSH Keys Manager
+#   SG_PORT  - SSH port (SiteGround uses 18765)
+#   SG_USER  - SSH username
+#   SG_KEY   - the private key (whole file, including BEGIN/END lines)
+#   SG_PATH  - folder to upload into, e.g. www/newlo.com.au/public_html
+#   SG_KEY_PASS - (optional) the password set when the SiteGround key was created
+# See DEPLOY.md for the full setup.
+
+name: Deploy to SiteGround
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Build
+        run: python3 src/build.py
+
+      - name: Clean deploy settings
+        # Strips spaces, line breaks and invisible characters that often come along when values are copied
+        env:
+          SG_HOST: ${{ secrets.SG_HOST }}
+          SG_PORT: ${{ secrets.SG_PORT }}
+          SG_USER: ${{ secrets.SG_USER }}
+          SG_PATH: ${{ secrets.SG_PATH }}
+        run: |
+          clean() { printf '%s' "$1" | tr -d '\r\n\t' | sed -e 's/\xe2\x80\xa8//g' -e 's/\xe2\x80\xa9//g' -e 's/\xc2\xa0//g' -e 's/\xe2\x80\x8b//g' -e 's/^ *//' -e 's/ *$//'; }
+          for v in SG_HOST SG_PORT SG_USER SG_PATH; do
+            val="$(clean "${!v}")"
+            [ -n "$val" ] && echo "::add-mask::$val"
+            echo "C_$v=$val" >> "$GITHUB_ENV"
+          done
+
+      - name: Check deploy settings
+        run: |
+          if [ -z "$C_SG_PATH" ] || [ "$C_SG_PATH" = "/" ] || [ "$C_SG_PATH" = "~" ]; then
+            echo "SG_PATH is missing or unsafe. Set it to the site's public_html folder." >&2
+            exit 1
+          fi
+          test -f dist/index.html
+
+      - name: Set up SSH
+        env:
+          SG_KEY: ${{ secrets.SG_KEY }}
+          SG_KEY_PASS: ${{ secrets.SG_KEY_PASS }}
+        run: |
+          mkdir -p ~/.ssh
+          # Normalise line endings in case the key was pasted from Windows or a web form
+          printf '%s\n' "$SG_KEY" | tr -d '\r' > ~/.ssh/siteground
+          chmod 600 ~/.ssh/siteground
+          # Diagnostics that reveal nothing secret: key type and its public fingerprint
+          echo "Key type: $(head -1 ~/.ssh/siteground)"
+          echo "Key fingerprint (compare with SiteGround's public key): $(ssh-keygen -l -f ~/.ssh/siteground 2>/dev/null || echo 'not readable without password')"
+          # SiteGround keys usually have a password; remove it on this temporary runner copy only.
+          # Trim stray spaces or line breaks that often get copied with the password.
+          PASS="$(printf '%s' "$SG_KEY_PASS" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          echo "Password secret length after trimming: ${#PASS}"
+          if ssh-keygen -y -P "" -f ~/.ssh/siteground >/dev/null 2>&1; then
+            echo "Key has no password."
+          elif [ -n "$PASS" ]; then
+            ssh-keygen -p -P "$PASS" -N "" -f ~/.ssh/siteground >/dev/null
+          fi
+          ssh-keygen -y -f ~/.ssh/siteground >/dev/null || { echo "SG_KEY is not a valid private key, or SG_KEY_PASS is missing/wrong." >&2; exit 1; }
+          ssh-keyscan -p "$C_SG_PORT" "$C_SG_HOST" >> ~/.ssh/known_hosts
+
+      - name: Check login and folder
+        run: |
+          ssh -i ~/.ssh/siteground -p "$C_SG_PORT" -o BatchMode=yes "$C_SG_USER@$C_SG_HOST" "test -d \"$C_SG_PATH\" && echo 'Folder found' || { echo 'SG_PATH folder not found. Folders in www:'; ls ~/www; exit 1; }"
+
+      - name: Upload to SiteGround
+        # --delete removes old files that are no longer in the build.
+        # SiteGround's own folders and SSL challenge files are left alone.
+        run: |
+          rsync -az --delete \
+            --exclude '.well-known/' \
+            --exclude 'cgi-bin/' \
+            --exclude '.user.ini' \
+            --exclude 'old-site/' \
+            -e "ssh -i ~/.ssh/siteground -p $C_SG_PORT" \
+            dist/ "$C_SG_USER@$C_SG_HOST:$C_SG_PATH/"

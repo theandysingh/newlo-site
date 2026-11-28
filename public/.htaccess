@@ -1,0 +1,34 @@
+# Newlo static site - Apache (SiteGround)
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Force https and drop www
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://newlo.com.au%{REQUEST_URI} [L,R=301]
+
+# /folder/index.html -> /folder/
+RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.html[\s?] [NC]
+RewriteRule ^(.*/)?index\.html$ /$1 [R=301,L]
+
+# Moved pages go here (add one line whenever a URL changes)
+
+# Old /page.html URLs -> folder URL
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.+)\.html$ /$1/ [L,R=301]
+</IfModule>
+
+# Pages always revalidate; versioned CSS, JS, fonts and images cache for a month
+<IfModule mod_headers.c>
+<FilesMatch "\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+<FilesMatch "\.(css|js|woff2|webp|svg|png|jpg)$">
+Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
