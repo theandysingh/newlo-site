@@ -35,6 +35,10 @@ Re-run the latest workflow from the Actions tab (or push any change). Then check
 
 If anything is wrong, restore the step 1 backup from Site Tools.
 
+## Status
+
+Secrets set and first deploy done 28 November 2026. Every push to `main` deploys to newlo.com.au. The site is still pre-launch (noindex, robots.txt blocks crawlers) until `LAUNCHED = True`.
+
 ## Day to day
 
 Ask Claude for the change. It edits, runs `python3 src/build.py`, commits and pushes to `main`.
