@@ -109,6 +109,49 @@
     paint();
   }
 
+
+  // photo pop-up (listing gallery and floor plan)
+  var gal = $('[data-gallery]');
+  if (gal || $('[data-lb-single]')) {
+    var box = document.createElement('div');
+    box.className = 'lb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Photo viewer');
+    box.innerHTML = '<figure><img alt=""><figcaption></figcaption></figure><button class="prev" aria-label="Previous photo">&#8249;</button><button class="next" aria-label="Next photo">&#8250;</button><button class="x" aria-label="Close">&#215;</button>';
+    document.body.appendChild(box);
+    var bimg = $('img', box), cap = $('figcaption', box), items = [], idx = 0, last = null;
+    var show = function (i) {
+      idx = (i + items.length) % items.length;
+      var a = items[idx], im = $('img', a);
+      bimg.src = a.getAttribute('href'); bimg.alt = im ? im.alt : '';
+      cap.textContent = items.length > 1 ? (idx + 1) + ' / ' + items.length : (im ? im.alt : '');
+    };
+    var open = function (list, i, from) {
+      items = list; last = from; box.classList.toggle('single', list.length < 2);
+      show(i); box.classList.add('open'); document.body.classList.add('lb-on'); $('.x', box).focus();
+    };
+    var close = function () { box.classList.remove('open'); document.body.classList.remove('lb-on'); bimg.removeAttribute('src'); if (last) last.focus(); };
+    if (gal) {
+      var gl = $$('[data-lb]', gal).sort(function (a, b) { return a.dataset.lb - b.dataset.lb; });
+      gl.forEach(function (a) { a.addEventListener('click', function (ev) { ev.preventDefault(); open(gl, +a.dataset.lb, a); }); });
+    }
+    $$('[data-lb-single]').forEach(function (a) { a.addEventListener('click', function (ev) { ev.preventDefault(); open([a], 0, a); }); });
+    $('.prev', box).addEventListener('click', function () { show(idx - 1); });
+    $('.next', box).addEventListener('click', function () { show(idx + 1); });
+    $('.x', box).addEventListener('click', close);
+    box.addEventListener('click', function (ev) { if (ev.target === box || ev.target.tagName === 'FIGURE') close(); });
+    document.addEventListener('keydown', function (ev) {
+      if (!box.classList.contains('open')) return;
+      if (ev.key === 'Escape') close();
+      else if (ev.key === 'ArrowLeft') show(idx - 1);
+      else if (ev.key === 'ArrowRight') show(idx + 1);
+    });
+    var sx = null;
+    box.addEventListener('touchstart', function (ev) { sx = ev.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (ev) {
+      if (sx === null) return; var dx = ev.changedTouches[0].clientX - sx; sx = null;
+      if (Math.abs(dx) > 40 && items.length > 1) show(idx + (dx < 0 ? 1 : -1));
+    });
+  }
+
   // forms -> /send.php
   $$('form[data-form]').forEach(function (f) {
     var t0 = Date.now();

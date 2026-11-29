@@ -288,7 +288,8 @@ def page_listing(l):
              ('Frontage x depth', f"{l['land_w']:g}m x {l['land_l']:g}m"), ('Estate', e(l['project']))]
     spec = ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in specs)
     gallery = l['photos'] + l.get('estate_photos', [])
-    thumbs = ''.join(f'<a href="{photo(k)}" target="_blank" rel="noopener"><img src="{photo(k, 800)}" alt="{e(l["project"])} estate, photo {i + 2}" loading="lazy"></a>'
+    n = len(gallery)
+    thumbs = ''.join(f'<a href="{photo(k)}" data-lb="{i + 1}" aria-label="View photo {i + 2} of {n}"><img src="{photo(k, 800)}" alt="{e(l["project"])} estate, photo {i + 2}" loading="lazy"></a>'
                      for i, k in enumerate(gallery[1:]))
     rooms = ''.join(f'<tr><td>{e(r)}</td><td>{a:.2f}m&sup2;</td></tr>' for r, a in l['rooms'])
     similar = [x for x in by_listed(LISTINGS) if x['slug'] != l['slug'] and x['region'] == l['region']]
@@ -302,7 +303,7 @@ def page_listing(l):
     body = f'''<section class="phead" style="padding-top:32px"><div class="wrap">
 {crumbs(('Browse', '/browse/'), (reg, f'/browse/?region={l["region"]}'), (f"{l['street']}, {l['suburb']}", ''))}
 <div class="lhead">
-<div class="gallery"><div class="main"><img src="{photo(l['photos'][0])}" alt="{e(name)}" width="1600" height="1000" fetchpriority="high"></div>
+<div class="gallery" data-gallery><a class="main" href="{photo(l['photos'][0])}" data-lb="0" aria-label="View photo 1 of {n}"><img src="{photo(l['photos'][0])}" alt="{e(name)}" width="1600" height="1000" fetchpriority="high"><span class="zoom">View photos ({n})</span></a>
 <div class="thumbs">{thumbs}</div><p class="muted" style="font-size:13px;margin:0">Images are artist impressions and display homes from the estate. Final façade, landscaping and finishes may differ.</p></div>
 <aside class="lside"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{tags}</div>
 <h1>{e(title(l))}</h1><p class="where">{e(l['street'])}, {e(l['suburb'])} VIC {l['postcode']} &middot; {e(reg)}</p>
@@ -318,7 +319,7 @@ def page_listing(l):
 <tr class="total"><td>Package price</td><td>{money(l['price'])}</td></tr></table>
 <p class="note">Land and build are usually two separate contracts. The price does not include stamp duty, conveyancing, registration fees or loan costs. Price checked with the supplier on {date_long(l['verified'])}.</p></section>
 <section><span class="eyebrow">The house</span><h2>Floor plan</h2>
-<div class="plan"><img src="{photo(l['floorplan'])}" alt="Floor plan, {e(title(l))}" loading="lazy"></div>
+<a class="plan" href="{photo(l['floorplan'])}" data-lb-single aria-label="View floor plan larger"><img src="{photo(l['floorplan'])}" alt="Floor plan, {e(title(l))}" loading="lazy"></a>
 <table class="breakdown" style="margin-top:20px">{rooms}<tr class="total"><td>Total floor area</td><td>{l['size']:g}m&sup2;</td></tr></table>
 <p class="note">Want the full inclusions list or the builder's specification? Ask us and we'll send it before you commit to anything.</p></section>
 <section><span class="eyebrow">Timeline</span><h2>What to expect and when</h2>

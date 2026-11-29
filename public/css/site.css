@@ -325,3 +325,20 @@ main>section:last-child{padding-bottom:0}
 .thumbs a:hover img{transform:scale(1.05)}
 .plan{background:#fff;border-radius:var(--r);padding:clamp(16px,2vw,32px)}
 .plan img{width:100%;height:auto;max-height:720px;object-fit:contain}
+.gallery .main{display:block;position:relative;cursor:zoom-in}
+.gallery .main .zoom{position:absolute;right:16px;bottom:16px;background:rgba(37,15,14,.72);color:var(--cream);font-size:14px;padding:8px 14px;border-radius:999px}
+.thumbs a,.plan{cursor:zoom-in}
+.plan{display:block}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(20,8,7,.94);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.lb.open{opacity:1;pointer-events:auto}
+.lb figure{margin:0;max-width:min(92vw,1600px);max-height:84vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lb img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:8px;background:#fff}
+.lb figcaption{color:var(--cream);font-size:14px;opacity:.8}
+.lb button{position:absolute;background:rgba(255,248,241,.12);color:var(--cream);border:0;width:48px;height:48px;border-radius:999px;cursor:pointer;font-size:22px;line-height:1;display:grid;place-items:center}
+.lb button:hover{background:var(--coral)}
+.lb .x{top:20px;right:20px}
+.lb .prev{left:20px;top:50%;transform:translateY(-50%)}
+.lb .next{right:20px;top:50%;transform:translateY(-50%)}
+.lb.single .prev,.lb.single .next{display:none}
+body.lb-on{overflow:hidden}
+@media (max-width:640px){.lb .prev,.lb .next{top:auto;bottom:20px;transform:none}.lb .prev{left:calc(50% - 60px)}.lb .next{right:calc(50% - 60px)}}
