@@ -16,84 +16,48 @@ REGIONS = {
 
 TYPES = {'house-land': 'House & land', 'townhouse': 'Townhouse', 'apartment': 'Apartment'}
 
-# Listings. One dict per home. Each gets a page at /homes/<slug>/.
-#   listed     - date it went live (YYYY-MM-DD). The NEW badge shows for 7 days after this, then drops off by itself.
-#   settles    - estimated settlement date (YYYY-MM-DD). Cards show the quarter, the listing shows the date.
-#   price      - full price in dollars. breakdown must add up to it exactly (the build checks).
-#   photos     - files in public/img/listings/. First one is the card image.
-#   developer  - key in DEVELOPERS below.
-_INCL = ['Ducted heating and cooling throughout', 'Stone benchtops to kitchen and bathrooms', '900mm cooktop and 600mm oven',
-         'Landscaped front yard', 'Fencing to all boundaries', 'Driveway and letterbox', 'Flyscreens to all windows',
-         'Site costs to standard block conditions']
-_RISK = ('weather delays during the framing stage over winter, and council timing on the final occupancy certificate, '
-         'which has added 2-4 weeks in this council area.')
-
+# Listings. One dict per home, page at /homes/<slug>/. Source: Kenekt (portal.kenekt.com.au/property/<kenekt>).
+#   kenekt     - Kenekt package ID (BP-...). Shown as the reference on enquiries.
+#   listed     - date it went live on Newlo (YYYY-MM-DD). NEW badge for 7 days after this.
+#   verified   - Kenekt's "Status Verified" date. Shown as "Price checked".
+#   land_reg   - Kenekt's land registration estimate (YYYY-MM). Not a settlement date.
+#   settles    - estimated settlement date (YYYY-MM-DD) only once a builder confirms one. Leave out until then.
+#   price      - package price. build_price + land_price must equal it (the build checks).
+#   photos     - Kenekt image keys (the part after ken-prod-images.imgix.net/). First is the card image.
+#   floorplan  - Kenekt image key for the floor plan.
+#   rooms      - (room, m2) from Kenekt's room table.
+_ACCLAIM = dict(
+    project='Acclaim', suburb='Donnybrook', postcode='3064', region='northern', type='house-land',
+    pricing='Fixed price, full turnkey', storeys='Single storey', listed='2026-11-29', verified='2026-11-27',
+    estate=['About 39km from the Melbourne CBD, with Donnybrook Station within walking distance.',
+            'Hume Freeway and Melbourne Airport nearby, plus local bus routes.',
+            'Kalkallo Town Centre close by. A shopping village is proposed within the estate.',
+            'A Prep to Year 12 school is proposed. Donnybrook Primary and Hume Anglican Grammar are nearby.',
+            'Proposed sports reserve, parks, playgrounds and walking and cycling paths.'],
+    estate_photos=['ml3bs1cw8xvol7ykcxyqh65jucb3', '5haoj8tnrllwz1xqwaikyer06gas', 'bs29p20c7zchkwzx5p37rz1wqee6', 'hyoubngpvmnnlew4j3d45piw2n0f'],
+)
 LISTINGS = [
-    dict(slug='3-bed-house-land-clyde-north', sample=True, title='3-bed house & land', suburb='Clyde North', region='south-east',
-         type='house-land', developer='example-homes', listed='2026-11-26', settles='2027-10-14', starts='2026-03', build='~18 months',
-         price=612000, breakdown=[('Base house & land price', 561400), ('Site costs (standard block)', 18600),
-                                  ('Standard inclusions package', 26000), ('Council & connection fees', 6000)],
-         beds=3, baths=2, cars=2, land=350, size=210, storeys='Single', orientation='North rear', photos=['01'],
-         inclusions=_INCL, risk=_RISK),
-    dict(slug='4-bed-house-land-tarneit', sample=True, title='4-bed house & land', suburb='Tarneit', region='western',
-         type='house-land', developer='example-homes', listed='2026-11-25', settles='2027-03-20', starts='2026-02', build='~14 months',
-         price=548000, breakdown=[('Base house & land price', 502000), ('Site costs (standard block)', 16000),
-                                  ('Standard inclusions package', 24000), ('Council & connection fees', 6000)],
-         beds=4, baths=2, cars=2, land=392, size=228, storeys='Single', orientation='East rear', photos=['02'],
-         inclusions=_INCL, risk=_RISK),
-    dict(slug='3-bed-house-land-armstrong-creek', sample=True, title='3-bed house & land', suburb='Armstrong Creek', region='geelong',
-         type='house-land', developer='coastline-built', listed='2026-11-10', settles='2026-12-18', starts='2025-11', build='~12 months',
-         price=479000, breakdown=[('Base house & land price', 441000), ('Site costs (standard block)', 12000),
-                                  ('Standard inclusions package', 20500), ('Council & connection fees', 5500)],
-         beds=3, baths=2, cars=1, land=320, size=180, storeys='Single', orientation='North rear', photos=['03'],
-         inclusions=_INCL, risk=_RISK),
-    dict(slug='3-bed-townhouse-officer', sample=True, title='3-bed townhouse', suburb='Officer', region='south-east',
-         type='townhouse', developer='example-homes', listed='2026-11-27', settles='2027-06-30', starts='2026-05', build='~13 months',
-         price=585000, breakdown=[('Base price', 563000), ('Standard inclusions package', 16000), ('Council & connection fees', 6000)],
-         beds=3, baths=2, cars=1, land=180, size=165, storeys='Double', orientation='North front', photos=['04'],
-         inclusions=_INCL[:4] + _INCL[6:7], risk=_RISK),
-    dict(slug='4-bed-house-land-mickleham', sample=True, title='4-bed house & land', suburb='Mickleham', region='northern',
-         type='house-land', developer='northline-homes', listed='2026-11-18', settles='2027-08-15', starts='2026-04', build='~16 months',
-         price=629000, breakdown=[('Base house & land price', 578000), ('Site costs (standard block)', 19000),
-                                  ('Standard inclusions package', 26000), ('Council & connection fees', 6000)],
-         beds=4, baths=2, cars=2, land=400, size=236, storeys='Single', orientation='North rear', photos=['05'],
-         inclusions=_INCL, risk=_RISK),
-    dict(slug='2-bed-apartment-wyndham-vale', sample=True, title='2-bed apartment', suburb='Wyndham Vale', region='western',
-         type='apartment', developer='northline-homes', listed='2026-11-05', settles='2027-11-30', starts='2026-06', build='~17 months',
-         price=438000, breakdown=[('Apartment price', 432000), ('Owners corporation set-up', 6000)],
-         beds=2, baths=1, cars=1, land=None, size=78, storeys='Level 2', orientation='North facing', photos=['06'],
-         inclusions=['Split system heating and cooling', 'Stone benchtops to kitchen and bathroom', 'Induction cooktop', 'Secure car space', 'Storage cage'],
-         risk='lift and services fit-out can push practical completion by 4-6 weeks on mid-rise buildings.'),
-    dict(slug='3-bed-house-land-donnybrook', sample=True, title='3-bed house & land', suburb='Donnybrook', region='northern',
-         type='house-land', developer='northline-homes', listed='2026-10-30', settles='2027-05-12', starts='2026-01', build='~15 months',
-         price=559000, breakdown=[('Base house & land price', 515000), ('Site costs (standard block)', 15000),
-                                  ('Standard inclusions package', 23000), ('Council & connection fees', 6000)],
-         beds=3, baths=2, cars=2, land=336, size=196, storeys='Single', orientation='West rear', photos=['07'],
-         inclusions=_INCL, risk=_RISK),
-    dict(slug='4-bed-house-land-bendigo', sample=True, title='4-bed house & land', suburb='Huntly', region='regional',
-         type='house-land', developer='coastline-built', listed='2026-10-22', settles='2027-02-26', starts='2025-12', build='~12 months',
-         price=512000, breakdown=[('Base house & land price', 472000), ('Site costs (standard block)', 14000),
-                                  ('Standard inclusions package', 21000), ('Council & connection fees', 5000)],
-         beds=4, baths=2, cars=2, land=512, size=220, storeys='Single', orientation='North rear', photos=['08'],
-         inclusions=_INCL, risk=_RISK),
-    dict(slug='3-bed-townhouse-pakenham', sample=True, title='3-bed townhouse', suburb='Pakenham', region='south-east',
-         type='townhouse', developer='example-homes', listed='2026-11-14', settles='2027-09-01', starts='2026-05', build='~15 months',
-         price=569000, breakdown=[('Base price', 548000), ('Standard inclusions package', 15000), ('Council & connection fees', 6000)],
-         beds=3, baths=2, cars=2, land=200, size=172, storeys='Double', orientation='North rear', photos=['09'],
-         inclusions=_INCL[:4] + _INCL[6:7], risk=_RISK),
+    dict(_ACCLAIM, kenekt='BP-9109249', slug='634-heatwoles-mews-donnybrook', street='634 Heatwoles Mews',
+         beds=3, baths=2, cars=2, size=137.6, land=220, land_w=10.5, land_l=21.0, land_reg='2026-09',
+         price=638650, build_price=346650, land_price=292000,
+         rooms=[('Ground floor', 98.97), ('Garage', 35.62), ('Porch', 3.04)],
+         photos=['2uslgtnvjx3ywmxtplylev4neun2'], floorplan='437x4q88z7u28qvxtwvhdv2rbhfh'),
+    dict(_ACCLAIM, kenekt='BP-6689215', slug='519-silage-crescent-donnybrook', street='519 Silage Crescent',
+         beds=4, baths=2, cars=2, size=149.5, land=312, land_w=12.5, land_l=25.0, land_reg='2026-04',
+         price=730400, build_price=356400, land_price=374000,
+         rooms=[('Ground floor', 107.90), ('Garage', 35.76), ('Porch', 5.57)],
+         photos=['m2zklviqaykdwg5hc8gyq8xk7mpb'], floorplan='d078lac7ur8haprkjtstrygrl0xn'),
+    dict(_ACCLAIM, kenekt='BP-8871845', slug='517-silage-crescent-donnybrook', street='517 Silage Crescent',
+         beds=4, baths=2.5, cars=2, size=176.5, land=312, land_w=12.5, land_l=25.0, land_reg='2026-04',
+         price=753250, build_price=379250, land_price=374000,
+         rooms=[('Ground floor', 137.31), ('Garage', 36.09), ('Porch', 3.09)],
+         photos=['eqegqabvhjm4sjlh0gjsq5it56z8'], floorplan='r6byfgbxcc2cg5vnqa1018xb7ymj'),
+    dict(_ACCLAIM, kenekt='BP-1939614', slug='518-silage-crescent-donnybrook', street='518 Silage Crescent',
+         beds=4, baths=2.5, cars=2, size=180.1, land=312, land_w=12.5, land_l=25.0, land_reg='2026-04',
+         price=756100, build_price=382100, land_price=374000,
+         rooms=[('Ground floor', 140.98), ('Garage', 36.03), ('Porch', 3.09)],
+         photos=['2uslgtnvjx3ywmxtplylev4neun2'], floorplan='66y6gqrpwzzwefxv66f3nhpp868d'),
 ]
-
-# Developers. Shown on each listing under "Who's building this".
-#   checked - the plain-English result of Newlo's own check. Leave '' until a check is done; the line then hides.
-DEVELOPERS = {
-    'example-homes': dict(name='Example Homes', note='Sample developer', projects=14,
-        checked='We looked at their last two projects: both settled within six weeks of the original estimate, finishes matched '
-                'the display home inspected at contract stage, and no major defects were reported at handover.', checked_count=2),
-    'northline-homes': dict(name='Northline Homes', note='Sample developer', projects=9,
-        checked='We looked at their last two projects: one settled on time, one ran nine weeks late because of a supplier change. '
-                'Both handed over with minor defects that were fixed within the maintenance period.', checked_count=2),
-    'coastline-built': dict(name='Coastline Built', note='Sample developer', projects=6, checked='', checked_count=0),
-}
 
 # Area guides - New Around Victoria. body empty = card only, no "Read the full guide" link.
 GUIDES = [

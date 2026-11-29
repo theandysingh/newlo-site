@@ -319,3 +319,9 @@ main>section:last-child{padding-bottom:0}
 .social a:hover{background:var(--coral);color:var(--cream);box-shadow:none}
 .social svg{width:18px;height:18px}
 .ftr-bottom{align-items:center}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.thumbs a{display:block;border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:#eadfd5}
+.thumbs img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.thumbs a:hover img{transform:scale(1.05)}
+.plan{background:#fff;border-radius:var(--r);padding:clamp(16px,2vw,32px)}
+.plan img{width:100%;height:auto;max-height:720px;object-fit:contain}

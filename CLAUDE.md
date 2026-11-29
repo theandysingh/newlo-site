@@ -8,9 +8,10 @@ Design comes from the Figma file "Newlo - Website" (11 desktop frames).
 
 | To change | Edit |
 |---|---|
-| Listings (add, edit, remove) | `LISTINGS` in `src/data.py`. One dict per home, page at `/homes/<slug>/`. Photos in `public/img/listings/` (WebP). `breakdown` must add up to `price` or the build fails. |
+| Listings (add, edit, remove) | `LISTINGS` in `src/data.py`. Source is Kenekt (Andy's portal login, portal.kenekt.com.au/property/<BP-id>). Andy sends Kenekt IDs; read each package page in the built-in browser (Andy signs in himself) and copy: address, beds, baths, garages, house m2, land m2, width x length, package/build/land price, pricing type, land registration estimate, status verified date, room areas, photo and floor plan image keys (ken-prod-images.imgix.net/<key>; skip the "Kenekt Marketplace" logo images). Never show commission, rent or yield. `build_price + land_price` must equal `price` or the build fails. Page at `/homes/<slug>/`, slug = street address + suburb. |
+| Listing photos | Not stored in the repo. `fetch_photos()` in `src/build.py` downloads each Kenekt image key into `dist/img/k/` at build time (works on the GitHub deploy runner; this sandbox can't reach imgix, so local previews fall back to Kenekt's URLs and show blank). |
 | NEW badge / New This Week | Automatic from each listing's `listed` date: NEW for 7 days (`NEW_DAYS` in `src/build.py`), then it drops off. A rebuild is needed for it to drop off, so any push refreshes it. |
-| Developers ("Who's building this") | `DEVELOPERS` in `src/data.py`. Leave `checked` empty until Newlo has actually reviewed their recent projects. |
+| Settlement | Kenekt gives no settlement date. Cards show "Land reg. est. <month>". Add `settles` to a listing only when a builder confirms a date. |
 | Regions | `REGIONS` in `src/data.py` (used by Browse filters, home, Match, guides) |
 | Area guides (New Around Victoria) | `GUIDES` in `src/data.py`. A guide only gets its own page when `body` has paragraphs. |
 | New To Know FAQs | `FAQS` in `src/data.py` (also output as FAQPage schema) |
@@ -50,7 +51,7 @@ Same as Thornwick: pushing to `main` runs `.github/workflows/deploy.yml`, which 
 
 ## Not done yet
 
-- All 9 listings and 3 developers are samples from the Figma design.
+- Listings are 4 real Acclaim (Donnybrook) packages from Kenekt, added 29 Nov 2026. Builder names and inclusions lists are not in Kenekt's page; they are "ask us" for now.
 - Sign in / accounts from the design are not built (static site). Saved listings live in the visitor's browser only.
 - Guides other than Geelong have no full article yet.
 - Privacy Policy and Terms are drafts.

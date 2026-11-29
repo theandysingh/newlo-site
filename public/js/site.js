@@ -53,7 +53,7 @@
     var num = function (v) { v = String(v || '').replace(/[^0-9.]/g, ''); return v ? parseFloat(v) : null; };
     var apply = function () {
       var q = (form.q ? form.q.value : '').toLowerCase().trim();
-      var region = form.region.value, dev = form.developer.value;
+      var region = form.region.value, estate = form.estate.value;
       var min = num(form.min.value), max = num(form.max.value);
       var types = $$('input[name=type]:checked', form).map(function (i) { return i.value; });
       var shown = 0;
@@ -61,7 +61,7 @@
         var d = c.dataset, p = +d.price, ok = true;
         if (q && d.search.indexOf(q) < 0) ok = false;
         if (region && d.region !== region) ok = false;
-        if (dev && d.developer !== dev) ok = false;
+        if (estate && d.estate !== estate) ok = false;
         if (min !== null && p < min) ok = false;
         if (max !== null && p > max) ok = false;
         if (types.length && types.indexOf(d.type) < 0) ok = false;

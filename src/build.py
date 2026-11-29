@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from data import REGIONS, TYPES, LISTINGS, DEVELOPERS, GUIDES, FAQS, DEV_STATS  # noqa: E402
+from data import REGIONS, TYPES, LISTINGS, GUIDES, FAQS, DEV_STATS  # noqa: E402
+import urllib.request  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB, DIST = ROOT / 'public', ROOT / 'dist'
@@ -58,6 +59,52 @@ def quarter(s):
 
 def month(s):
     return dt.date.fromisoformat(s + '-01').strftime('%B %Y')
+
+
+def nice_num(n):
+    return f'{n:g}'
+
+
+def month_short(ym):
+    return dt.date.fromisoformat(ym + '-01').strftime('%b %Y')
+
+
+# Listing photos live on Kenekt's image server. The build downloads each one into dist/img/k/ (GitHub's deploy
+# runner can reach it). If a download fails, the page falls back to Kenekt's own image URL so nothing breaks.
+IMGIX = 'https://ken-prod-images.imgix.net/'
+GOT = set()
+
+
+def fetch_photos():
+    keys = {k for l in LISTINGS for k in l['photos'] + [l['floorplan']] + l.get('estate_photos', [])}
+    out = DIST / 'img' / 'k'
+    out.mkdir(parents=True, exist_ok=True)
+    for k in sorted(keys):
+        for w in (1600, 800):
+            dest = out / f'{k}-{w}.webp'
+            try:
+                req = urllib.request.Request(f'{IMGIX}{k}?w={w}&fm=webp&q=72&fit=max', headers={'User-Agent': 'newlo-build'})
+                dest.write_bytes(urllib.request.urlopen(req, timeout=20).read())
+                GOT.add((k, w))
+            except Exception:
+                pass
+    return len(GOT), len(keys) * 2
+
+
+def photo(k, w=1600):
+    return f'/img/k/{k}-{w}.webp' if (k, w) in GOT else f'{IMGIX}{k}?w={w}&fm=webp&q=72&fit=max'
+
+
+def title(l):
+    return f"{l['beds']}-bed house & land" if l['type'] == 'house-land' else f"{l['beds']}-bed {TYPES[l['type']].lower()}"
+
+
+def timing(l):
+    return f"Settles &middot; {quarter(l['settles'])}" if l.get('settles') else f"Land reg. est. {month_short(l['land_reg'])}"
+
+
+def sort_date(l):
+    return l.get('settles') or l['land_reg'] + '-01'
 
 
 def is_new(l):
@@ -123,14 +170,13 @@ def card(l, lazy=True):
     reg = REGIONS[l['region']][0]
     new = '<span class="badge">NEW</span>' if is_new(l) else ''
     samp = '<span class="badge sample">Sample</span>' if l.get('sample') else ''
-    land = f"<span>{l['land']}m&sup2;</span>" if l.get('land') else ''
-    search = ' '.join([l['title'], l['suburb'], reg, TYPES[l['type']], DEVELOPERS[l['developer']]['name']]).lower()
+    search = ' '.join([title(l), l['street'], l['suburb'], l['postcode'], reg, TYPES[l['type']], l['project']]).lower()
     return f'''<a class="card rv" href="/homes/{l['slug']}/" data-card data-price="{l['price']}" data-region="{l['region']}" data-type="{l['type']}"
- data-developer="{l['developer']}" data-settles="{l['settles']}" data-listed="{l['listed']}" data-search="{e(search)}">
-<div class="ph"><img src="/img/listings/{l['photos'][0]}.webp" alt="{e(l['title'])} in {e(l['suburb'])}" width="565" height="322"{' loading="lazy"' if lazy else ''}>{new}{samp}</div>
-<div class="meta"><h3>{e(l['suburb'])}</h3><p class="where">{e(l['title'])} &middot; {e(reg)}</p>
-<p class="facts"><span>{l['beds']} bed</span><span>{l['baths']} bath</span><span>{l['cars']} car</span>{land}</p>
-<div class="row"><span class="price">{money(l['price'])}</span><span class="pill">Settles &middot; {quarter(l['settles'])}</span></div></div></a>'''
+ data-estate="{e(l['project'])}" data-settles="{sort_date(l)}" data-listed="{l['listed']}" data-search="{e(search)}">
+<div class="ph"><img src="{photo(l['photos'][0], 800)}" alt="{e(title(l))} at {e(l['street'])}, {e(l['suburb'])}" width="800" height="456"{' loading="lazy"' if lazy else ''}>{new}{samp}</div>
+<div class="meta"><h3>{e(l['suburb'])}</h3><p class="where">{e(l['street'])} &middot; {e(l['project'])}</p>
+<p class="facts"><span>{l['beds']} bed</span><span>{nice_num(l['baths'])} bath</span><span>{l['cars']} car</span><span>{l['land']:g}m&sup2;</span></p>
+<div class="row"><span class="price">{money(l['price'])}</span><span class="pill">{timing(l)}</span></div></div></a>'''
 
 
 def by_listed(ls):
@@ -143,7 +189,7 @@ def new_this_week():
 
 def browse_ui(heading, lede, listings, crumbs=''):
     regions = ''.join(f'<option value="{k}">{e(v[0])}</option>' for k, v in REGIONS.items())
-    devs = ''.join(f'<option value="{k}">{e(v["name"])}</option>' for k, v in sorted(DEVELOPERS.items(), key=lambda x: x[1]['name']))
+    estates = ''.join(f'<option value="{e(x)}">{e(x)}</option>' for x in sorted({l['project'] for l in LISTINGS}))
     types = ''.join(f'<label class="chip"><input type="checkbox" name="type" value="{k}">{v}</label>' for k, v in TYPES.items())
     cards = ''.join(card(l) for l in listings)
     return f'''<section class="phead"><div class="wrap">{crumbs}
@@ -152,12 +198,12 @@ def browse_ui(heading, lede, listings, crumbs=''):
 <div class="f"><label for="f-q">Search</label><input id="f-q" name="q" placeholder="Suburb or keyword"></div>
 <div class="f"><label for="f-r">Region</label><select id="f-r" name="region"><option value="">All regions</option>{regions}</select></div>
 <div class="f"><span class="flabel">Price range</span><div class="two"><input name="min" inputmode="numeric" placeholder="Min" aria-label="Minimum price"><input name="max" inputmode="numeric" placeholder="Max" aria-label="Maximum price"></div></div>
-<div class="f"><label for="f-d">Builder / developer</label><select id="f-d" name="developer"><option value="">All builders / developers</option>{devs}</select></div>
+<div class="f"><label for="f-d">Estate</label><select id="f-d" name="estate"><option value="">All estates</option>{estates}</select></div>
 <div class="f" style="align-self:end"><button class="btn ghost" type="reset">Clear</button></div>
 <div class="f" style="grid-column:1/-1"><span class="flabel">Property type</span><div class="types">{types}</div></div>
 </form>
 <div class="results-bar"><strong data-count aria-live="polite">{len(listings)} homes found</strong>
-<label>Sort by <select data-sort><option value="newest">Newest listed</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="settles">Settling soonest</option></select></label></div>
+<label>Sort by <select data-sort><option value="newest">Newest listed</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="settles">Soonest timing</option></select></label></div>
 <div class="grid3" data-listings>{cards}</div>
 <p class="empty" data-empty hidden>No homes match those filters. Try widening the price or settlement range.</p>
 </div></section>'''
@@ -215,16 +261,16 @@ def page_home():
 
 <section><div class="wrap"><div class="block rv">
 <span class="eyebrow">Why Newlo</span><h2 style="max-width:16ch">The honest way to buy off-the-plan</h2>
-<p class="lede" style="max-width:70ch">Buying something that doesn't exist yet shouldn't mean buying blind. Every listing on Newlo comes with the full price, the estimated settlement date, and a straight look at the developer behind it. No inflated renders. No asterisks.</p>
+<p class="lede" style="max-width:70ch">Buying something that doesn't exist yet shouldn't mean buying blind. Every listing on Newlo comes with the full price split into land and build, the date that price was last checked, and a plain note on timing. No asterisks.</p>
 <div class="points">
-<div><span class="n">01 - Timeline</span><h3>Real timelines.</h3><p>Every listing shows its estimated settlement date and what could move it.</p></div>
-<div><span class="n">02 - Price</span><h3>Real pricing.</h3><p>The full price for that block and design, broken down line by line. No "from" figures.</p></div>
-<div><span class="n">03 - Developer</span><h3>Real track record.</h3><p>We look at what a developer's built before, so you don't have to find out the hard way.</p></div>
+<div><span class="n">01 - Timeline</span><h3>Real timelines.</h3><p>Every listing shows its land registration estimate and what could move it.</p></div>
+<div><span class="n">02 - Price</span><h3>Real pricing.</h3><p>The full price for that block and design, split into land and build. No "from" figures.</p></div>
+<div><span class="n">03 - Developer</span><h3>Real track record.</h3><p>Ask us who's building it and we'll tell you what we know about their past work.</p></div>
 </div>
 <div class="actions"><a class="btn light" href="/browse/">Browse homes</a><a class="btn outline-light" href="/match/">Start your match</a></div>
 </div></div></section>'''
     return doc('/', 'Newlo - Victoria\'s new-build property portal',
-               'New-build and off-the-plan homes across Victoria with full pricing, real settlement dates and a straight look at the developer.', body, '/')
+               'New-build and off-the-plan homes across Victoria with full pricing split into land and build, and honest timing.', body, '/')
 
 
 def page_browse():
@@ -235,63 +281,70 @@ def page_browse():
 
 def page_listing(l):
     reg = REGIONS[l['region']][0]
-    d = DEVELOPERS[l['developer']]
-    total = sum(a for _, a in l['breakdown'])
-    assert total == l['price'], f"{l['slug']}: breakdown adds to {total}, price is {l['price']}"
-    rows = ''.join(f'<tr><td>{e(n)}</td><td>{money(a)}</td></tr>' for n, a in l['breakdown'])
-    specs = [('Bedrooms', l['beds']), ('Bathrooms', l['baths']), ('Car spaces', l['cars']), ('Orientation', l['orientation']),
-             ('Land size', f"{l['land']}m&sup2;" if l.get('land') else None), ('Build size', f"{l['size']}m&sup2;"),
-             ('Storeys', l['storeys']), ('Property type', TYPES[l['type']])]
-    spec = ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in specs if v is not None)
-    check = (f'<p>{e(d["checked"])}</p><span class="check">&#10003; Newlo checked their last {d["checked_count"]} projects</span>'
-             if d['checked'] else '<p>Newlo has not yet reviewed this developer\'s recent projects. Ask us and we\'ll tell you what we know.</p>')
+    assert l['build_price'] + l['land_price'] == l['price'], f"{l['slug']}: build + land does not equal price"
+    name = f"{title(l)}, {l['street']}, {l['suburb']}"
+    specs = [('Bedrooms', l['beds']), ('Bathrooms', nice_num(l['baths'])), ('Garage', l['cars']), ('Storeys', l['storeys']),
+             ('House size', f"{l['size']:g}m&sup2;"), ('Land size', f"{l['land']:g}m&sup2;"),
+             ('Frontage x depth', f"{l['land_w']:g}m x {l['land_l']:g}m"), ('Estate', e(l['project']))]
+    spec = ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in specs)
+    gallery = l['photos'] + l.get('estate_photos', [])
+    thumbs = ''.join(f'<a href="{photo(k)}" target="_blank" rel="noopener"><img src="{photo(k, 800)}" alt="{e(l["project"])} estate, photo {i + 2}" loading="lazy"></a>'
+                     for i, k in enumerate(gallery[1:]))
+    rooms = ''.join(f'<tr><td>{e(r)}</td><td>{a:.2f}m&sup2;</td></tr>' for r, a in l['rooms'])
     similar = [x for x in by_listed(LISTINGS) if x['slug'] != l['slug'] and x['region'] == l['region']]
     similar += [x for x in by_listed(LISTINGS) if x['slug'] != l['slug'] and x not in similar]
     tags = ('<span class="badge" style="position:static">NEW</span> ' if is_new(l) else '') + \
-           f'<span class="pill">{TYPES[l["type"]]}</span>' + (' <span class="pill">Sample listing</span>' if l.get('sample') else '')
-    name = f"{l['title']}, {l['suburb']}"
-    schema = json.dumps({'@context': 'https://schema.org', '@type': 'Product', 'name': name,
-                         'image': f"{SITE}/img/listings/{l['photos'][0]}.webp",
+           f'<span class="pill">{TYPES[l["type"]]}</span> <span class="pill">Price checked {dt.date.fromisoformat(l["verified"]).strftime("%-d %b %Y")}</span>'
+    when = (f'<div><dt>Estimated settlement</dt><dd>{date_long(l["settles"])}</dd></div>' if l.get('settles') else
+            '<div><dt>Estimated settlement</dt><dd>Ask us - depends on the builder\'s start date</dd></div>')
+    schema = json.dumps({'@context': 'https://schema.org', '@type': 'Product', 'name': name, 'image': photo(l['photos'][0]),
                          'offers': {'@type': 'Offer', 'price': l['price'], 'priceCurrency': 'AUD'}})
     body = f'''<section class="phead" style="padding-top:32px"><div class="wrap">
-{crumbs(('Browse', '/browse/'), (reg, f'/browse/?region={l["region"]}'), (name, ''))}
+{crumbs(('Browse', '/browse/'), (reg, f'/browse/?region={l["region"]}'), (f"{l['street']}, {l['suburb']}", ''))}
 <div class="lhead">
-<div class="gallery"><div class="main"><img src="/img/listings/{l['photos'][0]}.webp" alt="{e(name)}" width="565" height="322" fetchpriority="high"></div></div>
+<div class="gallery"><div class="main"><img src="{photo(l['photos'][0])}" alt="{e(name)}" width="1600" height="1000" fetchpriority="high"></div>
+<div class="thumbs">{thumbs}</div><p class="muted" style="font-size:13px;margin:0">Images are artist impressions and display homes from the estate. Final façade, landscaping and finishes may differ.</p></div>
 <aside class="lside"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{tags}</div>
-<h1>{e(l['title'])}, {e(l['suburb'])}</h1><p class="where">{e(l['suburb'])} &middot; {e(reg)}</p>
-<p class="bigprice">{money(l['price'])}</p><p style="margin:0">Full price. Estimated settlement {date_long(l['settles'])}.</p>
+<h1>{e(title(l))}</h1><p class="where">{e(l['street'])}, {e(l['suburb'])} VIC {l['postcode']} &middot; {e(reg)}</p>
+<p class="bigprice">{money(l['price'])}</p><p style="margin:0">{e(l['pricing'])}. House {money(l['build_price'])} + land {money(l['land_price'])}.</p>
 <dl class="specs">{spec}</dl>
 <div class="actions" style="margin-top:0"><a class="btn" href="#enquire">Enquire about this home</a><button class="save" data-save="{l['slug']}" aria-pressed="false">&#9825; Save this listing</button></div>
 </aside></div>
 
 <div class="ldetail"><div>
-<section><span class="eyebrow">Straightforward facts</span><h2>What's included in the price</h2><ul class="incl">{''.join(f'<li>{e(x)}</li>' for x in l['inclusions'])}</ul></section>
 <section><span class="eyebrow">The real number</span><h2>Price breakdown</h2>
-<table class="breakdown">{rows}<tr class="total"><td>Total price</td><td>{money(l['price'])}</td></tr></table>
-<p class="note">This is the full price for this block and this design as listed, not a "from" figure. It does not include stamp duty, conveyancing or loan costs. Site costs assume standard block conditions; a site inspection is carried out before contract to confirm.</p></section>
-<section><span class="eyebrow">About the developer</span><h2>Who's building this</h2>
-<div class="dev"><div class="logo-tile">{e(d['name'][0])}</div><div><h3>{e(d['name'])}</h3><p class="muted" style="margin:4px 0 14px">{d['projects']} completed projects in Victoria</p>{check}</div></div></section>
+<table class="breakdown"><tr><td>Land ({l['land']:g}m&sup2;, {l['land_w']:g}m x {l['land_l']:g}m)</td><td>{money(l['land_price'])}</td></tr>
+<tr><td>House build ({e(l['pricing'].lower())})</td><td>{money(l['build_price'])}</td></tr>
+<tr class="total"><td>Package price</td><td>{money(l['price'])}</td></tr></table>
+<p class="note">Land and build are usually two separate contracts. The price does not include stamp duty, conveyancing, registration fees or loan costs. Price checked with the supplier on {date_long(l['verified'])}.</p></section>
+<section><span class="eyebrow">The house</span><h2>Floor plan</h2>
+<div class="plan"><img src="{photo(l['floorplan'])}" alt="Floor plan, {e(title(l))}" loading="lazy"></div>
+<table class="breakdown" style="margin-top:20px">{rooms}<tr class="total"><td>Total floor area</td><td>{l['size']:g}m&sup2;</td></tr></table>
+<p class="note">Want the full inclusions list or the builder's specification? Ask us and we'll send it before you commit to anything.</p></section>
 <section><span class="eyebrow">Timeline</span><h2>What to expect and when</h2>
-<dl class="timeline"><div><dt>Estimated settlement</dt><dd>{date_long(l['settles'])}</dd></div><div><dt>Construction begins</dt><dd>{month(l['starts'])}</dd></div><div><dt>Build duration</dt><dd>{e(l['build'])}</dd></div></dl>
-<p class="risk"><strong>Honest risk note</strong>Delays are common in new-build projects. Here's what could affect this timeline: {e(l['risk'])}</p></section>
+<dl class="timeline"><div><dt>Land registration (est.)</dt><dd>{month(l['land_reg'])}</dd></div>{when}<div><dt>Price checked</dt><dd>{date_long(l['verified'])}</dd></div></dl>
+<p class="risk"><strong>Honest risk note</strong>Building usually can't start until the land is registered, and registration dates move. Ask us for the current registration status and the builder's build time before you sign.</p></section>
+<section><span class="eyebrow">About the estate</span><h2>{e(l['project'])}, {e(l['suburb'])}</h2>
+<ul class="incl" style="columns:1">{''.join(f'<li>{e(x)}</li>' for x in l['estate'])}</ul>
+<p class="note">"Proposed" means planned, not built. Timing for schools, shops and parks is up to the developer and council.</p></section>
 </div>
 <div><section id="enquire" style="position:sticky;top:96px"><div class="form-card"><h2 style="font-size:clamp(28px,2vw,36px)">Enquire now</h2>
 <p style="margin:10px 0 24px">Ask us anything - we'll give you a straight answer, not a sales pitch.</p>
-{enquiry_form('Listing enquiry', listing_ref=name)}</div></section></div>
+{enquiry_form('Listing enquiry', listing_ref=f"{l['street']}, {l['suburb']} (Ref {l['kenekt']})")}</div></section></div>
 </div></div></section>
 
 <section><div class="wrap"><div class="shead"><h2>Similar homes</h2><a class="btn ghost" href="/browse/?region={l['region']}">More in {e(reg)}</a></div>
 <div class="grid3">{''.join(card(x) for x in similar[:3])}</div></div></section>'''
-    return doc(f"/homes/{l['slug']}/", f"{name} - {money(l['price'])} | Newlo",
-               f"{l['title']} in {l['suburb']}, {reg}. Full price {money(l['price'])}, estimated settlement {date_long(l['settles'])}.",
-               body, '/browse/', og_img=f"img/listings/{l['photos'][0]}.webp",
+    return doc(f"/homes/{l['slug']}/", f"{l['street']}, {l['suburb']} - {money(l['price'])} | Newlo",
+               f"{title(l)} at {l['street']}, {l['suburb']}. {money(l['price'])} ({l['pricing'].lower()}), {l['land']:g}m2 land, {l['size']:g}m2 house.",
+               body, '/browse/', og_img=photo(l['photos'][0]).lstrip('/'),
                extra_head=f'<script type="application/ld+json">{schema}</script>')
 
 
 def page_match():
     regs = ''.join(f'<label class="chip"><input type="checkbox" name="regions" value="{e(v[0])}">{e(v[0])}</label>' for v in REGIONS.values())
     picks = by_listed(LISTINGS)[:3]
-    minis = ''.join(f'<div class="mini rv"><img src="/img/listings/{l["photos"][0]}.webp" alt="" loading="lazy"><div><strong>{e(l["suburb"])}</strong>'
+    minis = ''.join(f'<div class="mini rv"><img src="{photo(l["photos"][0], 800)}" alt="" loading="lazy"><div><strong>{e(l["suburb"])}</strong>'
                     f'<small>{e(REGIONS[l["region"]][0])}</small><small class="price" style="font-size:15px">{money(l["price"])}</small></div></div>' for l in picks)
     body = f'''<section class="phead"><div class="wrap"><div class="split">
 <div><span class="eyebrow">Newlo Match</span><h1 style="font-size:clamp(40px,4vw,72px)">Tell us what you're after. We'll bring you a shortlist that actually fits.</h1>
@@ -482,6 +535,7 @@ def build():
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(PUB, DIST)
+    got, want = fetch_photos()
     pages = {
         '': page_home(), 'browse': page_browse(), 'match': page_match(), 'whats-new': page_hub(),
         'whats-new/new-this-week': page_new_this_week(), 'whats-new/new-around-victoria': page_around(),
@@ -491,9 +545,7 @@ def build():
     slugs = [l['slug'] for l in LISTINGS]
     assert len(slugs) == len(set(slugs)), 'Two listings share a slug'
     for l in LISTINGS:
-        assert l['region'] in REGIONS and l['type'] in TYPES and l['developer'] in DEVELOPERS, l['slug']
-        for p in l['photos']:
-            assert (PUB / f'img/listings/{p}.webp').exists(), f"{l['slug']}: missing photo {p}"
+        assert l['region'] in REGIONS and l['type'] in TYPES, l['slug']
         pages[f"homes/{l['slug']}"] = page_listing(l)
     for g in GUIDES:
         if g['body']:
@@ -507,7 +559,7 @@ def build():
     urls = ''.join(f'<url><loc>{SITE}/{p + "/" if p else ""}</loc></url>' for p in pages)
     (DIST / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
     (DIST / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n' if LAUNCHED else 'User-agent: *\nDisallow: /\n')
-    print(f'Built {len(pages) + 1} pages into dist/ ({"live" if LAUNCHED else "pre-launch, noindex"}). New this week: {len(new_this_week())}.')
+    print(f'Built {len(pages) + 1} pages into dist/ ({"live" if LAUNCHED else "pre-launch, noindex"}). New this week: {len(new_this_week())}. Photos downloaded: {got}/{want}.')
 
 
 if __name__ == '__main__':
