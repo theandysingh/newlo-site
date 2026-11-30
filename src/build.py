@@ -152,7 +152,7 @@ def header(active):
 
 
 def footer():
-    cols = [('Browse', [('Search homes', '/browse/'), ('Newlo Match', '/match/')] + [(v[0], f'/browse/?region={k}') for k, v in list(REGIONS.items())[:3]]),
+    cols = [('Browse', [('Search homes', '/browse/'), ('Newlo Match', '/match/')] + [(v[0], f'/browse/?region={k}') for k, v in REGIONS.items() if any(l['region'] == k for l in LISTINGS)]),
             ("What's New", [('New This Week', '/whats-new/new-this-week/'), ('New Around Victoria', '/whats-new/new-around-victoria/'), ('New To Know', '/whats-new/new-to-know/')]),
             ('Company', [('About', '/about/'), ('For Developers', '/developers/'), ('Contact', '/contact/')])]
     c = ''.join(f'<div><h4>{t}</h4>' + ''.join(f'<a href="{h}">{e(n)}</a>' for n, h in ls) + '</div>' for t, ls in cols)
@@ -212,9 +212,12 @@ def new_this_week():
 
 
 def browse_ui(heading, lede, listings, crumbs=''):
-    regions = ''.join(f'<option value="{k}">{e(v[0])}</option>' for k, v in REGIONS.items())
+    rc = {k: sum(1 for l in listings if l['region'] == k) for k in REGIONS}
+    regions = ''.join(f'<option value="{k}">{e(v[0])} ({rc[k]})</option>' for k, v in REGIONS.items() if rc[k])
     estates = ''.join(f'<option value="{e(x)}">{e(x)}</option>' for x in sorted({l['project'] for l in LISTINGS}))
-    types = ''.join(f'<label class="chip"><input type="checkbox" name="type" value="{k}">{v}</label>' for k, v in TYPES.items())
+    present = {l['type'] for l in listings}
+    types = ''.join(f'<label class="chip"><input type="checkbox" name="type" value="{k}">{v}</label>' for k, v in TYPES.items() if k in present)
+    type_row = f'{type_row}' if len(present) > 1 else ''
     cards = ''.join(card(l) for l in listings)
     return f'''<section class="phead"><div class="wrap">{crumbs}
 <h1>{heading}</h1><p class="lede">{lede}</p>
@@ -223,8 +226,8 @@ def browse_ui(heading, lede, listings, crumbs=''):
 <div class="f"><label for="f-r">Region</label><select id="f-r" name="region"><option value="">All regions</option>{regions}</select></div>
 <div class="f"><span class="flabel">Price range</span><div class="two"><input name="min" inputmode="numeric" placeholder="Min" aria-label="Minimum price"><input name="max" inputmode="numeric" placeholder="Max" aria-label="Maximum price"></div></div>
 <div class="f"><label for="f-d">Estate</label><select id="f-d" name="estate"><option value="">All estates</option>{estates}</select></div>
-<div class="f" style="align-self:end"><button class="btn ghost" type="reset">Clear</button></div>
-<div class="f" style="grid-column:1/-1"><span class="flabel">Property type</span><div class="types">{types}</div></div>
+<div class="f f-clear"><button class="btn ghost" type="reset">Clear</button></div>
+{type_row}
 </form>
 <div class="results-bar"><strong data-count aria-live="polite">{len(listings)} homes found</strong>
 <label>Sort by <select data-sort><option value="newest">Newest listed</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="settles">Soonest timing</option></select></label></div>
@@ -261,8 +264,10 @@ def page_home():
     regs = list(REGIONS.items())
     rcards = ''
     for i, (k, (name, subs, img)) in enumerate(regs):
-        rcards += f'''<a class="region rv{' wide' if i == 0 else ''}" href="/browse/?region={k}"><img src="/{img}" alt="" loading="lazy">
-<div class="txt"><h3>{e(name)}</h3><p>{e(subs)}</p><span class="go">Explore {e(name)}</span></div></a>'''
+        n = sum(1 for l in LISTINGS if l['region'] == k)
+        tag, href, go = ('a', f' href="/browse/?region={k}"', f'See {n} home{"s" if n != 1 else ""}') if n else ('div', '', 'No listings yet')
+        rcards += f'''<{tag} class="region rv{' wide' if i == 0 else ''}{'' if n else ' none'}"{href}><img src="/{img}" alt="" loading="lazy">
+<div class="txt"><h3>{e(name)}</h3><p>{e(subs)}</p><span class="go">{go}</span></div></{tag}>'''
     body = f'''<section class="hero"><div class="wrap">
 <span class="eyebrow">Victoria &middot; New-build listings</span>
 <div class="hero-top"><div>
@@ -298,7 +303,7 @@ def page_home():
 
 
 def page_browse():
-    body = browse_ui('Browse new-build homes', 'Filter by region, price, settlement date and builder.', by_listed(LISTINGS))
+    body = browse_ui('Browse new-build homes', 'Filter by suburb, region, price and estate.', by_listed(LISTINGS))
     return doc('/browse/', 'Browse new-build homes in Victoria | Newlo',
                'Search new-build and off-the-plan homes across Victoria by region, price, settlement date and builder.', body, '/browse/')
 

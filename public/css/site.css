@@ -342,3 +342,9 @@ main>section:last-child{padding-bottom:0}
 .lb.single .prev,.lb.single .next{display:none}
 body.lb-on{overflow:hidden}
 @media (max-width:640px){.lb .prev,.lb .next{top:auto;bottom:20px;transform:none}.lb .prev{left:calc(50% - 60px)}.lb .next{right:calc(50% - 60px)}}
+.f-clear{display:flex;align-items:flex-end}
+.f-clear .btn{height:48px}
+.region.none{cursor:default}
+.region.none img{filter:grayscale(.6)}
+.region.none:hover img{transform:none}
+.region.none .go{border:0;opacity:.8}

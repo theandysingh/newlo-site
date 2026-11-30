@@ -49,7 +49,7 @@
     var form = $('[data-filters]'), cards = $$('[data-card]', list), count = $('[data-count]'), empty = $('[data-empty]'), sort = $('[data-sort]');
     var params = new URLSearchParams(location.search);
     if (params.get('q') && form.q) form.q.value = params.get('q');
-    if (params.get('region') && form.region) form.region.value = params.get('region');
+    if (params.get('region') && form.region && form.region.querySelector('option[value="' + params.get('region') + '"]')) form.region.value = params.get('region');
     var num = function (v) { v = String(v || '').replace(/[^0-9.]/g, ''); return v ? parseFloat(v) : null; };
     var apply = function () {
       var q = (form.q ? form.q.value : '').toLowerCase().trim();
@@ -79,6 +79,8 @@
     };
     form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
     form.addEventListener('change', apply);
+    var tq; if (form.q) form.q.addEventListener('input', function () { clearTimeout(tq); tq = setTimeout(apply, 200); });
+    ['min', 'max'].forEach(function (n) { form[n].addEventListener('input', function () { clearTimeout(tq); tq = setTimeout(apply, 300); }); });
     form.addEventListener('reset', function () { setTimeout(apply, 0); });
     sort.addEventListener('change', apply);
     apply();
