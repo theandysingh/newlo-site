@@ -51,7 +51,8 @@ Same as Thornwick: pushing to `main` runs `.github/workflows/deploy.yml`, which 
 
 ## Not done yet
 
-- Listings are 4 real Acclaim (Donnybrook) packages from Kenekt, added 29 Nov 2026. Builder names and inclusions lists are not in Kenekt's page; they are "ask us" for now.
+- Listings are 11 real Kenekt packages (4 added 29 Nov 2026, 7 from Andy's Kenekt list LS-9343844 on 1 Dec 2026). BP-8069012 (319 Balerno Way, Mernda) was left out: Kenekt shows 0 beds, 0 baths, 0m2 and a placeholder floor plan. Builder names are not in Kenekt's page; they are "ask us" for now.
+- Andy's Newlo picks live in a Kenekt saved list: portal.kenekt.com.au/lists/collections/LS-9343844. Fetch package IDs from that page.
 - Sign in / accounts from the design are not built (static site). Saved listings live in the visitor's browser only.
 - Guides other than Geelong have no full article yet.
 - Privacy Policy and Terms are drafts.

@@ -96,15 +96,39 @@ def photo(k, w=1600):
 
 
 def title(l):
+    if l.get('kind'):
+        return f"{l['beds']}-bed {l['kind']} & land"
     return f"{l['beds']}-bed house & land" if l['type'] == 'house-land' else f"{l['beds']}-bed {TYPES[l['type']].lower()}"
 
 
+def land_done(l):
+    return l['land_reg'] in ('Titled', 'Registered')
+
+
+def reg_text(l, long=False):
+    r = l['land_reg']
+    if land_done(l):
+        return r
+    if r.startswith('Q'):
+        return r
+    return month(r) if long else month_short(r)
+
+
 def timing(l):
-    return f"Settles &middot; {quarter(l['settles'])}" if l.get('settles') else f"Land reg. est. {month_short(l['land_reg'])}"
+    if l.get('settles'):
+        return f"Settles &middot; {quarter(l['settles'])}"
+    return 'Land titled' if land_done(l) else f"Land reg. est. {reg_text(l)}"
 
 
 def sort_date(l):
-    return l.get('settles') or l['land_reg'] + '-01'
+    if l.get('settles'):
+        return l['settles']
+    r = l['land_reg']
+    if land_done(l):
+        return '0000-00-00'
+    if r.startswith('Q'):
+        return f"{r[3:]}-{(int(r[1]) - 1) * 3 + 1:02d}-01"
+    return r + '-01'
 
 
 def is_new(l):
@@ -291,7 +315,17 @@ def page_listing(l):
     n = len(gallery)
     thumbs = ''.join(f'<a href="{photo(k)}" data-lb="{i + 1}" aria-label="View photo {i + 2} of {n}"><img src="{photo(k, 800)}" alt="{e(l["project"])} estate, photo {i + 2}" loading="lazy"></a>'
                      for i, k in enumerate(gallery[1:]))
-    rooms = ''.join(f'<tr><td>{e(r)}</td><td>{a:.2f}m&sup2;</td></tr>' for r, a in l['rooms'])
+    rooms = ''.join(f'<tr><td>{e(r)}</td><td>{a:.2f}m&sup2;</td></tr>' for r, a in l.get('rooms', []))
+    incl = (f'<h3 style="margin:40px 0 16px;font-size:clamp(22px,1.6vw,28px)">Included, as listed by the supplier</h3><ul class="incl">'
+            + ''.join(f'<li>{e(x)}</li>' for x in l['inclusions']) + '</ul>') if l.get('inclusions') else ''
+    estate = (f'''<section><span class="eyebrow">About the estate</span><h2>{e(l['project'])}, {e(l['suburb'])}</h2>
+<ul class="incl" style="columns:1">{''.join(f'<li>{e(x)}</li>' for x in l['estate'])}</ul>
+<p class="note">"Proposed" means planned, not built. Timing for schools, shops, stations and parks is up to the developer, council and government.</p></section>''') if l.get('estate') else ''
+    if land_done(l):
+        risk = f"The land is {l['land_reg'].lower()}, so building can start once contracts are signed and the builder has a start date. Ask us for the builder's current build time before you sign."
+    else:
+        risk = "Building usually can't start until the land is registered, and registration dates move. Ask us for the current registration status and the builder's build time before you sign."
+
     similar = [x for x in by_listed(LISTINGS) if x['slug'] != l['slug'] and x['region'] == l['region']]
     similar += [x for x in by_listed(LISTINGS) if x['slug'] != l['slug'] and x not in similar]
     tags = ('<span class="badge" style="position:static">NEW</span> ' if is_new(l) else '') + \
@@ -303,8 +337,8 @@ def page_listing(l):
     body = f'''<section class="phead" style="padding-top:32px"><div class="wrap">
 {crumbs(('Browse', '/browse/'), (reg, f'/browse/?region={l["region"]}'), (f"{l['street']}, {l['suburb']}", ''))}
 <div class="lhead">
-<div class="gallery" data-gallery><a class="main" href="{photo(l['photos'][0])}" data-lb="0" aria-label="View photo 1 of {n}"><img src="{photo(l['photos'][0])}" alt="{e(name)}" width="1600" height="1000" fetchpriority="high"><span class="zoom">View photos ({n})</span></a>
-<div class="thumbs">{thumbs}</div><p class="muted" style="font-size:13px;margin:0">Images are artist impressions and display homes from the estate. Final façade, landscaping and finishes may differ.</p></div>
+<div class="gallery" data-gallery><a class="main" href="{photo(l['photos'][0])}" data-lb="0" aria-label="View photo 1 of {n}"><img src="{photo(l['photos'][0])}" alt="{e(name)}" width="1600" height="1000" fetchpriority="high"><span class="zoom">{f'View photos ({n})' if n > 1 else 'View larger'}</span></a>
+{f'<div class="thumbs">{thumbs}</div>' if thumbs else ''}<p class="muted" style="font-size:13px;margin:0">{'Images are artist impressions and display homes from the estate.' if n > 1 else 'Image is an artist impression.'} Final façade, landscaping and finishes may differ.</p></div>
 <aside class="lside"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">{tags}</div>
 <h1>{e(title(l))}</h1><p class="where">{e(l['street'])}, {e(l['suburb'])} VIC {l['postcode']} &middot; {e(reg)}</p>
 <p class="bigprice">{money(l['price'])}</p><p style="margin:0">{e(l['pricing'])}. House {money(l['build_price'])} + land {money(l['land_price'])}.</p>
@@ -320,14 +354,12 @@ def page_listing(l):
 <p class="note">Land and build are usually two separate contracts. The price does not include stamp duty, conveyancing, registration fees or loan costs. Price checked with the supplier on {date_long(l['verified'])}.</p></section>
 <section><span class="eyebrow">The house</span><h2>Floor plan</h2>
 <a class="plan" href="{photo(l['floorplan'])}" data-lb-single aria-label="View floor plan larger"><img src="{photo(l['floorplan'])}" alt="Floor plan, {e(title(l))}" loading="lazy"></a>
-<table class="breakdown" style="margin-top:20px">{rooms}<tr class="total"><td>Total floor area</td><td>{l['size']:g}m&sup2;</td></tr></table>
+<table class="breakdown" style="margin-top:20px">{rooms}<tr class="total"><td>Total floor area</td><td>{l['size']:g}m&sup2;</td></tr></table>{incl}
 <p class="note">Want the full inclusions list or the builder's specification? Ask us and we'll send it before you commit to anything.</p></section>
 <section><span class="eyebrow">Timeline</span><h2>What to expect and when</h2>
-<dl class="timeline"><div><dt>Land registration (est.)</dt><dd>{month(l['land_reg'])}</dd></div>{when}<div><dt>Price checked</dt><dd>{date_long(l['verified'])}</dd></div></dl>
-<p class="risk"><strong>Honest risk note</strong>Building usually can't start until the land is registered, and registration dates move. Ask us for the current registration status and the builder's build time before you sign.</p></section>
-<section><span class="eyebrow">About the estate</span><h2>{e(l['project'])}, {e(l['suburb'])}</h2>
-<ul class="incl" style="columns:1">{''.join(f'<li>{e(x)}</li>' for x in l['estate'])}</ul>
-<p class="note">"Proposed" means planned, not built. Timing for schools, shops and parks is up to the developer and council.</p></section>
+<dl class="timeline"><div><dt>{'Land' if land_done(l) else 'Land registration (est.)'}</dt><dd>{reg_text(l, True)}</dd></div>{when}<div><dt>Price checked</dt><dd>{date_long(l['verified'])}</dd></div></dl>
+<p class="risk"><strong>Honest risk note</strong>{risk}</p></section>
+{estate}
 </div>
 <div><section id="enquire" style="position:sticky;top:96px"><div class="form-card"><h2 style="font-size:clamp(28px,2vw,36px)">Enquire now</h2>
 <p style="margin:10px 0 24px">Ask us anything - we'll give you a straight answer, not a sales pitch.</p>
